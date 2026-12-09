@@ -1,6 +1,6 @@
 # PhoneAgent 安装与使用手册
 
-当前版本：`v0.3.0 (build 387)` · 仅支持 **iOS 27.0+ iPhone** · 推荐使用 **Sideloadly** 安装
+当前版本：`v0.0.1 (build 394)` · 仅支持 **iOS 27.0+ iPhone** · 推荐使用 **Sideloadly** 安装
 
 - **下载 iOS 安装包**：[PhoneAgent.ipa](https://github.com/ac-way/phone-agent-releases/releases/latest/download/PhoneAgent.ipa)
 - **下载蓝牙固件（可选）**：[phoneagent-xiao-sense.uf2](https://github.com/ac-way/phone-agent-releases/releases/latest/download/phoneagent-xiao-sense.uf2)
