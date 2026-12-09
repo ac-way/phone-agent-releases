@@ -31,7 +31,7 @@
 4. 在 `Apple ID` 栏填入你的个人 Apple ID。
 5. 点开 **Advanced Options** 核对设置：
    - `Signing Mode` 保持 `Apple ID Sideload`（Normal Install）。
-   - **严禁勾选 `Remove PlugIns`**（必须保留内嵌的 `VoiceActivity` 扩展，否则灵动岛与任务结果提示将完全失效）。
+   - 保留内嵌的 `VoiceActivity` 扩展（必须，否则灵动岛与任务结果提示将完全失效，**严禁勾选 `Remove PlugIns`**）。
    - Bundle ID 保持默认允许自动改写。
 6. 点击 **Start**，按提示输入 Apple ID 密码和双重认证验证码，等待约 1–3 分钟显示 `Done` 即安装完成。
 
