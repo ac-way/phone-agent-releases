@@ -80,7 +80,7 @@
    cp -X ~/Downloads/phoneagent-xiao-sense.uf2 /Volumes/XIAO-SENSE/
    ```
 
-### 5.3 首次蓝牙配对与串口激活
+### 5.3 首次蓝牙配对与串口激活👉 [建议打开网页版蓝牙配对与激活助手（需电脑 Chrome / Edge）](https://ac-way.github.io/phone-agent-releases/pair.html)
 1. 开发板保持 USB 连电脑，打开设备串口（如 macOS 终端 `screen /dev/cu.usbmodem* 115200`）。
 2. 在 iPhone `设置 → 蓝牙` 点击 `PhoneAgent Touch Lab`（基础版为 `PhoneAgent Actions`）发起配对。
 3. 手机弹出 6 位配对码后，在串口输入并回车（替换为实际 6 位数字）：
