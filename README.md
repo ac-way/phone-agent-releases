@@ -65,35 +65,15 @@
 
 ---
 
-## 5. 蓝牙控制器刷机与配置（仅自动操控手机时需要）
+## 5. 蓝牙控制器刷机与配置（自动操控手机时需要，按下述步骤执行完即可使用）
 
 ### 5.1 硬件准备
 - 开发板：**Seeed Studio XIAO nRF52840 Sense**（务必购买带板载麦克风的 **Sense** 版，勿买普通版）。
 - 供电与线材：刷机配对用支持数据传输的 USB-C 线；日常脱机可接 iPhone USB-C 口，或使用带**小电流模式**的充电宝。
-- 引脚提示：`D8` 为物理急停引脚，日常保持悬空，**切勿短接到 GND**。
 
-### 5.2 烧录固件（`.uf2`）
-1. USB-C 连电脑，**快速双击**板载 `RESET` 按钮。
-2. 电脑挂载 `XIAO-SENSE` U 盘后，将 `phoneagent-xiao-sense.uf2` 拖入 U 盘（写入完成会自动重启并弹出盘符）。
-3. 如 macOS Finder 拖入报错，可改用终端复制：
-   ```sh
-   cp -X ~/Downloads/phoneagent-xiao-sense.uf2 /Volumes/XIAO-SENSE/
-   ```
+### 5.2 烧录固件（`.uf2`）与配对👉 [建议打开网页版蓝牙配对与激活助手（需电脑 Chrome / Edge）](https://ac-way.github.io/phone-agent-releases/pair.html)
 
-### 5.3 首次蓝牙配对与串口激活👉 [建议打开网页版蓝牙配对与激活助手（需电脑 Chrome / Edge）](https://ac-way.github.io/phone-agent-releases/pair.html)
-1. 开发板保持 USB 连电脑，打开设备串口（如 macOS 终端 `screen /dev/cu.usbmodem* 115200`）。
-2. 在 iPhone `设置 → 蓝牙` 点击 `PhoneAgent Touch Lab`（基础版为 `PhoneAgent Actions`）发起配对。
-3. 手机弹出 6 位配对码后，在串口输入并回车（替换为实际 6 位数字）：
-   ```text
-   PAIR 123456
-   ```
-4. 看到 `EV PAIR_COMPLETE_BONDED 1` 后，继续输入并回车开启 App 远控权限：
-   ```text
-   APP_ENABLE
-   ```
-   看到 `OK REMOTE_ARM_ENABLED` 即可拔掉电脑，回到 PhoneAgent `设置 → 连接开发板`。
-
-### 5.4 iPhone 辅助功能与可选功能
+### 5.3 iPhone 辅助功能与可选功能
 - **Digitizer 触摸模式（必配）**：开启 `设置 → 辅助功能 → 缩放 (Zoom)`，确保画面为 **1x 正常比例**（三指双击可还原，未放大未平移），同时**关闭「辅助触控 (AssistiveTouch)」**，保持竖屏。
 - **语音锁屏（可选）**：在系统「快捷指令」App 中新建名为 `PALock`、仅含「锁定屏幕」动作的快捷指令。
 - **锁屏语音唤醒（可选）**：在 App `设置 → 声纹与接收录音` 录入声纹并开启声纹校验。
