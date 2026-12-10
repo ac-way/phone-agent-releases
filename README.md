@@ -126,6 +126,6 @@
 ## 文件校验值（SHA-256）
 
 ```text
-PhoneAgent.ipa:            30bf6e5db0da46920929120f0bfbe59d06ce211114efe8bdd64f45ad35914aa2
+PhoneAgent.ipa:            0694500b7ac34f66b6ebd561a263e60eee9797b9a37fcf040976cbac2b7bd464
 phoneagent-xiao-sense.uf2: 0b9b86478b0b65704519695b43fb8a9d06c704e51c78a0bbe846e91e9d987952
 ```
