@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PhoneAgent 蓝牙开发板配对与激活助手</title>
+  <style>
+    :root {
+      --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #475569;
+      --accent: #0d9488; --accent-hover: #0f766e; --border: #e2e8f0;
+      --ok-bg: #ecfdf5; --ok-text: #065f46; --ok-border: #10b981;
+      --warn-bg: #fffbeb; --warn-text: #92400e; --warn-border: #f59e0b;
+      --err-bg: #fef2f2; --err-text: #991b1b; --err-border: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+      line-height: 1.65;
+    }
+    .wrap { max-width: 720px; margin: 0 auto; padding: 28px 18px 60px; }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    .sub { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px 22px; margin-bottom: 16px;
+    }
+    .card.highlight { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(13,148,136,0.12); }
+    .card.disabled { opacity: 0.55; }
+    h2 { margin: 0 0 10px; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+    .step-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 24px; height: 24px; border-radius: 999px; font-size: 13px; font-weight: 700;
+      background: var(--accent); color: #fff; flex-shrink: 0;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+    button {
+      cursor: pointer; border: none; border-radius: 10px; padding: 10px 16px;
+      font-size: 14px; font-weight: 600; background: var(--accent); color: #fff;
+    }
+    button:hover:not(:disabled) { background: var(--accent-hover); }
+    button.secondary { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    button.secondary:hover:not(:disabled) { background: #f1f5f9; }
+    button.danger { background: #fff; color: #b91c1c; border: 1px solid #fecaca; }
+    button.danger:hover:not(:disabled) { background: #fef2f2; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    input[type="text"] {
+      width: 190px; padding: 10px 14px; font-size: 20px; letter-spacing: 6px;
+      text-align: center; font-weight: 700; border: 2px solid var(--border);
+      border-radius: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    input[type="text"]:focus { outline: none; border-color: var(--accent); }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .pill {
+      font-size: 12px; padding: 4px 10px; border-radius: 999px;
+      background: #f1f5f9; color: var(--muted); font-weight: 500;
+    }
+    .pill.ok { background: var(--ok-bg); color: var(--ok-text); }
+    .pill.warn { background: var(--warn-bg); color: var(--warn-text); }
+    .pill.err { background: var(--err-bg); color: var(--err-text); }
+    .banner {
+      padding: 12px 14px; border-radius: 10px; margin: 12px 0; font-size: 14px;
+      border-left: 4px solid var(--border); background: #f8fafc;
+    }
+    .banner.ok { background: var(--ok-bg); color: var(--ok-text); border-left-color: var(--ok-border); }
+    .banner.warn { background: var(--warn-bg); color: var(--warn-text); border-left-color: var(--warn-border); }
+    .banner.err { background: var(--err-bg); color: var(--err-text); border-left-color: var(--err-border); }
+    code {
+      background: #f1f5f9; padding: 2px 6px; border-radius: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em;
+    }
+    details { margin-top: 8px; }
+    summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--muted); }
+    pre.log {
+      margin: 10px 0 0; background: #0f172a; color: #cbd5e1;
+      padding: 12px; border-radius: 10px; height: 180px; overflow: auto;
+      font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-all;
+    }
+    .hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>PhoneAgent 蓝牙配对与激活助手</h1>
+  <p class="sub">纯本地浏览器运行（Web Serial），不会上传任何数据。请使用电脑端 <strong>Chrome</strong> 或 <strong>Edge</strong> 打开。</p>
+
+  <div id="browserWarn" class="banner err" style="display:none;">
+    当前浏览器不支持 Web Serial API（Safari、Firefox 及手机浏览器均不支持）。请改用<strong>电脑端 Chrome 或 Edge</strong> 打开本页面。
+  </div>
+
+  <!-- Step 1 -->
+  <section class="card" id="step1">
+    <h2><span class="step-badge">1</span>用 USB-C 数据线连接开发板</h2>
+    <p class="hint">确保已刷入 PhoneAgent 固件（Seeed XIAO nRF52840 Sense），使用<strong>支持数据传输</strong>的 USB-C 线连接电脑。</p>
+    <div class="row">
+      <button id="btnConnect">连接开发板</button>
+      <button id="btnDisconnect" class="secondary" disabled>断开连接</button>
+      <button id="btnStatus" class="secondary" disabled>刷新状态</button>
+    </div>
+    <div id="statusPills" class="pills" style="display:none;"></div>
+    <div id="d8Warn" class="banner err" style="display:none;">
+      检测到物理急停引脚（<code>D8</code>）处于触发状态，无法配对或启用远控。请确认 <code>D8</code> 未短接到 <code>GND</code>。
+    </div>
+  </section>
+
+  <!-- Step 2 -->
+  <section class="card disabled" id="step2">
+    <h2><span class="step-badge">2</span>在 iPhone 发起蓝牙配对并输入 6 位码</h2>
+    <p class="hint" id="btNameHint">
+      打开 iPhone <code>设置 → 蓝牙</code>，点击列表中的 <strong id="btName">PhoneAgent Touch Lab</strong> 发起配对。
+      手机弹出 6 位配对码后，在下方输入并提交（提交成功后将自动开启 App 远控权限）。
+    </p>
+    <div id="pairBanner" class="banner" style="display:none;"></div>
+    <form id="pairForm" class="row" autocomplete="off">
+      <input id="passkey" type="text" inputmode="numeric" maxlength="6" placeholder="000000" disabled />
+      <button id="btnPair" type="submit" disabled>提交配对码</button>
+      <button id="btnEnable" type="button" class="secondary" disabled>手动开启远控 (APP_ENABLE)</button>
+    </form>
+    <p class="hint">如果手机此前已配对过但 App 仍提示未授权，直接点「手动开启远控」即可。</p>
+  </section>
+
+  <!-- Step 3 -->
+  <section class="card" id="step3" style="display:none;">
+    <h2><span class="step-badge">3</span>配对与激活已完成</h2>
+    <div class="banner ok">
+      <strong>大功告成！</strong>已通过安全绑定并写入 <code>APP_ENABLE</code>（断电不丢失）。现在可以拔掉电脑 USB 线，改为移动供电：
+      <ol style="margin:8px 0 0; padding-left:20px;">
+        <li>回到 iPhone 打开 <strong>PhoneAgent → 设置 → 连接开发板</strong>。</li>
+        <li>若使用 Digitizer 触摸固件，请确认已开启 <code>设置 → 辅助功能 → 缩放 (Zoom)</code> 且为 <strong>1x 正常比例</strong>，并关闭「辅助触控」。</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Tools & Logs -->
+  <section class="card">
+    <details>
+      <summary>高级工具（换手机清绑定 / 一键进烧录模式）与串口日志</summary>
+      <div class="row" style="margin-top:14px;">
+        <button id="btnUnpair" class="danger" disabled>清除旧绑定（换手机用 UNPAIR）</button>
+        <button id="btnBootloader" class="secondary" disabled>进入固件升级模式 (BOOTLOADER)</button>
+        <button id="btnTouch1200" class="secondary">全新板尝试免按进烧录模式 (1200bps)</button>
+        <button id="btnClearLog" class="secondary">清空日志</button>
+      </div>
+      <p class="hint">
+        · 换手机配对失败时：先在手机蓝牙「忽略此设备」，再点「清除旧绑定」后重新配对。<br/>
+        · 全新未刷过固件的板子若 1200bps 无反应，请用卡针快速双击板载 <code>RESET</code> 按钮挂载 <code>XIAO-SENSE</code> U 盘。
+      </p>
+      <div id="toolBanner" class="banner" style="display:none;"></div>
+      <pre id="log" class="log">等待连接开发板…</pre>
+    </details>
+  </section>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const supported = 'serial' in navigator;
+  if (!supported) {
+    $('browserWarn').style.display = 'block';
+    $('btnConnect').disabled = true;
+    $('btnTouch1200').disabled = true;
+  }
+
+  let port = null;
+  let reader = null;
+  let reading = false;
+  let writeChain = Promise.resolve();
+  let expectingBootloaderDrop = false;
+  let autoEnableTimer = null;
+  let autoEnableAttempts = 0;
+  let lastStatus = null;
+
+  function log(line, kind = '') {
+    const el = $('log');
+    const ts = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+    const prefix = kind === 'tx' ? '>>> ' : kind === 'rx' ? '<<< ' : '--- ';
+    el.textContent += `\n[${ts}] ${prefix}${line}`;
+    if (el.textContent.length > 20000) el.textContent = el.textContent.slice(-15000);
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function showBanner(id, text, type = '') {
+    const el = $(id);
+    if (!text) { el.style.display = 'none'; return; }
+    el.className = 'banner' + (type ? ' ' + type : '');
+    el.textContent = text;
+    el.style.display = 'block';
+  }
+
+  function setConnectedUI(connected) {
+    $('btnConnect').disabled = connected || !supported;
+    $('btnDisconnect').disabled = !connected;
+    $('btnStatus').disabled = !connected;
+    $('btnUnpair').disabled = !connected;
+    $('btnBootloader').disabled = !connected;
+    $('btnEnable').disabled = !connected;
+    $('passkey').disabled = !connected;
+    $('btnPair').disabled = !connected;
+    $('step2').classList.toggle('disabled', !connected);
+    if (!connected) {
+      $('step2').classList.remove('highlight');
+      $('statusPills').style.display = 'none';
+      $('d8Warn').style.display = 'none';
+      lastStatus = null;
+    }
+  }
+
+  function renderStatus(fields) {
+    lastStatus = fields;
+    const pills = [];
+    const mode = fields.digitizer === '1' ? 'Digitizer 触摸固件'
+      : fields.absolute === '1' ? '绝对鼠标固件' : '相对鼠标固件';
+    pills.push({ text: mode, cls: 'ok' });
+
+    const btName = fields.digitizer === '1' ? 'PhoneAgent Touch Lab' : 'PhoneAgent Actions';
+    $('btName').textContent = btName;
+
+    const conn = fields.connected === '1';
+    const sec = Number(fields.security || 0);
+    pills.push({ text: conn ? `蓝牙已连接 (L${sec})` : '等待 iPhone 连接', cls: conn && sec >= 4 ? 'ok' : conn ? 'warn' : '' });
+    if (fields.pairing === '1') {
+      pills.push({ text: '等待输入 6 位配对码', cls: 'warn' });
+      promptPasskey();
+    }
+    if (fields.stop === '1') {
+      pills.push({ text: 'D8 急停已触发', cls: 'err' });
+      $('d8Warn').style.display = 'block';
+    } else {
+      $('d8Warn').style.display = 'none';
+    }
+
+    const box = $('statusPills');
+    box.innerHTML = pills.map(p => `<span class="pill ${p.cls}">${p.text}</span>`).join('');
+    box.style.display = 'flex';
+  }
+
+  function promptPasskey() {
+    $('step2').classList.add('highlight');
+    showBanner('pairBanner', '开发板已收到 iPhone 配对请求，请在下方输入手机显示的 6 位数字配对码并提交。', 'warn');
+    $('passkey').focus();
+  }
+
+  function scheduleAutoEnable(delayMs = 450) {
+    clearTimeout(autoEnableTimer);
+    autoEnableTimer = setTimeout(async () => {
+      if (!port) return;
+      autoEnableAttempts += 1;
+      showBanner('pairBanner', '蓝牙绑定成功，正在自动开启 App 远控权限 (APP_ENABLE)…', 'warn');
+      await sendCommand('APP_ENABLE');
+    }, delayMs);
+  }
+
+  function handleLine(raw) {
+    const line = raw.trim();
+    if (!line) return;
+    log(line, 'rx');
+
+    if (line.startsWith('PHONE_AGENT_BLE_PROBE_V2 ')) {
+      if (line.includes('READY_USB')) {
+        sendCommand('STATUS');
+        return;
+      }
+      const fields = {};
+      for (const tok of line.split(/\s+/).slice(1)) {
+        const i = tok.indexOf('=');
+        if (i > 0) fields[tok.slice(0, i)] = tok.slice(i + 1);
+      }
+      if (Object.keys(fields).length) renderStatus(fields);
+      return;
+    }
+
+    if (line === 'EV PAIR_CODE_REQUIRED_FROM_PHONE 0') {
+      promptPasskey();
+      return;
+    }
+    if (line === 'EV PAIR_COMPLETE_BONDED 1') {
+      $('step2').classList.remove('highlight');
+      autoEnableAttempts = 0;
+      scheduleAutoEnable(450);
+      return;
+    }
+    if (line === 'EV PAIR_COMPLETE_BONDED 0') {
+      showBanner('pairBanner', '配对未建立长期绑定，请在手机蓝牙忽略该设备后重试。', 'err');
+      return;
+    }
+    if (line.startsWith('EV SECURITY_LEVEL ')) {
+      const lvl = Number(line.split(/\s+/)[2] || 0);
+      sendCommand('STATUS');
+      if (lvl >= 4 && autoEnableAttempts > 0 && autoEnableAttempts < 2) {
+        scheduleAutoEnable(250);
+      }
+      return;
+    }
+    if (line.startsWith('EV PAIR_FAILED') || line.startsWith('EV PAIR_CANCELLED')) {
+      $('step2').classList.remove('highlight');
+      showBanner('pairBanner', '配对已取消或失败（配对码错误/超时）。请在手机蓝牙重新点击设备再试。', 'err');
+      sendCommand('STATUS');
+      return;
+    }
+    if (line === 'EV CONNECTED 0' || line.startsWith('EV DISCONNECTED')) {
+      sendCommand('STATUS');
+      return;
+    }
+    if (line === 'OK PAIR_SUBMITTED') {
+      showBanner('pairBanner', '配对码已发送，等待手机确认绑定…', 'warn');
+      return;
+    }
+    if (line === 'ERR PAIR_NOT_PENDING_OR_FORMAT') {
+      showBanner('pairBanner', '当前未处于等待配对码状态或格式不正确。请先在 iPhone 蓝牙点选设备，看到 6 位码后再提交。', 'err');
+      return;
+    }
+    if (line === 'OK REMOTE_ARM_ENABLED') {
+      clearTimeout(autoEnableTimer);
+      autoEnableAttempts = 0;
+      $('step2').classList.remove('highlight');
+      showBanner('pairBanner', '蓝牙绑定与 APP_ENABLE 远控权限均已生效！', 'ok');
+      $('step3').style.display = 'block';
+      $('step3').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      sendCommand('STATUS');
+      return;
+    }
+    if (line === 'ERR REQUIRES_PAIRED_PHONE') {
+      if (autoEnableAttempts === 1) {
+        scheduleAutoEnable(700);
+      } else {
+        showBanner('pairBanner', '尚未检测到已加密绑定 (L4) 的 iPhone，或 D8 急停被触发。请先在手机完成蓝牙配对并保持连接后再点「手动开启远控」。', 'err');
+      }
+      return;
+    }
+    if (line === 'OK UNPAIRED') {
+      $('step3').style.display = 'none';
+      showBanner('toolBanner', '已清除开发板旧绑定。请同时在 iPhone 蓝牙中「忽略此设备」，然后重新配对。', 'ok');
+      sendCommand('STATUS');
+      return;
+    }
+    if (line === 'OK ENTERING_UF2') {
+      expectingBootloaderDrop = true;
+      showBanner('toolBanner', '开发板正在重启进入 UF2 烧录模式，请查看电脑是否弹出 XIAO-SENSE U 盘。', 'ok');
+    }
+  }
+
+  function sendCommand(cmd, maskedLog = null) {
+    if (!port || !port.writable) return Promise.resolve();
+    writeChain = writeChain.then(async () => {
+      if (!port || !port.writable) return;
+      const writer = port.writable.getWriter();
+      try {
+        log(maskedLog || cmd, 'tx');
+        await writer.write(new TextEncoder().encode(cmd + '\n'));
+      } finally {
+        writer.releaseLock();
+      }
+    }).catch((err) => {
+      log('发送失败: ' + err.message);
+    });
+    return writeChain;
+  }
+
+  async function readLoop() {
+    reading = true;
+    const decoder = new TextDecoder();
+    let buffer = '';
+    try {
+      while (port && port.readable && reading) {
+        reader = port.readable.getReader();
+        try {
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            if (value) {
+              buffer += decoder.decode(value, { stream: true });
+              const lines = buffer.split(/\r?\n/);
+              buffer = lines.pop() || '';
+              for (const l of lines) handleLine(l);
+            }
+          }
+        } finally {
+          reader.releaseLock();
+          reader = null;
+        }
+      }
+    } catch (err) {
+      if (expectingBootloaderDrop) {
+        log('开发板已进入 UF2 烧录模式并断开串口。');
+      } else if (reading) {
+        log('串口已断开: ' + err.message);
+      }
+    } finally {
+      expectingBootloaderDrop = false;
+      await cleanupPort();
+    }
+  }
+
+  async function cleanupPort() {
+    reading = false;
+    clearTimeout(autoEnableTimer);
+    if (reader) { try { await reader.cancel(); } catch {} }
+    if (port) {
+      const p = port;
+      port = null;
+      try { await p.close(); } catch {}
+    }
+    setConnectedUI(false);
+  }
+
+  $('btnConnect').addEventListener('click', async () => {
+    try {
+      showBanner('pairBanner', '');
+      showBanner('toolBanner', '');
+      const selected = await navigator.serial.requestPort();
+      await selected.open({ baudRate: 115200 });
+      // 关键：固件 terminal_open() 强校验 DTR，必须显式拉高
+      await selected.setSignals({ dataTerminalReady: true, requestToSend: true });
+      port = selected;
+      setConnectedUI(true);
+      log('串口已连接 (DTR=1)，正在查询设备状态…');
+      readLoop();
+      setTimeout(() => sendCommand('STATUS'), 250);
+    } catch (err) {
+      if (err.name !== 'NotFoundError') {
+        log('连接失败: ' + err.message);
+        showBanner('pairBanner', '连接串口失败：' + err.message + '（请确认没有其他串口工具占用该端口）', 'err');
+      }
+    }
+  });
+
+  $('btnDisconnect').addEventListener('click', async () => {
+    log('用户主动断开连接');
+    await cleanupPort();
+  });
+
+  $('btnStatus').addEventListener('click', () => sendCommand('STATUS'));
+
+  $('pairForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const code = $('passkey').value.replace(/\D/g, '');
+    if (code.length !== 6) {
+      showBanner('pairBanner', '请输入完整的 6 位数字配对码。', 'err');
+      return;
+    }
+    $('passkey').value = '';
+    await sendCommand('PAIR ' + code, 'PAIR ******');
+  });
+
+  $('btnEnable').addEventListener('click', async () => {
+    autoEnableAttempts = 2;
+    await sendCommand('APP_ENABLE');
+  });
+
+  $('btnUnpair').addEventListener('click', async () => {
+    if (!confirm('确定要清除开发板保存的旧蓝牙绑定吗？')) return;
+    await sendCommand('UNPAIR');
+  });
+
+  $('btnBootloader').addEventListener('click', async () => {
+    if (!confirm('开发板将重启进入 UF2 烧录模式（XIAO-SENSE U 盘），确定继续？')) return;
+    await sendCommand('BOOTLOADER');
+  });
+
+  $('btnTouch1200').addEventListener('click', async () => {
+    try {
+      if (port) await cleanupPort();
+      const p = await navigator.serial.requestPort();
+      await p.open({ baudRate: 1200 });
+      await new Promise(r => setTimeout(r, 120));
+      await p.close();
+      showBanner('toolBanner', '已发送 1200bps 触发信号。请查看电脑是否弹出 XIAO-SENSE U 盘；如未弹出，请快速双击板载 RESET 键。', 'warn');
+      log('已执行 1200bps 触发');
+    } catch (err) {
+      if (err.name !== 'NotFoundError') {
+        showBanner('toolBanner', '1200bps 触发失败：' + err.message, 'err');
+      }
+    }
+  });
+
+  $('btnClearLog').addEventListener('click', () => { $('log').textContent = '日志已清空。'; });
+
+  if (supported) {
+    navigator.serial.addEventListener('disconnect', (e) => {
+      if (port && e.target === port) cleanupPort();
+    });
+  }
+})();
+</script>
+</body>
+</html>
