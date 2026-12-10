@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>PhoneAgent 蓝牙开发板配对与激活助手</title>
+  <title>PhoneAgent 开发板烧录、配对与激活助手</title>
   <style>
     :root {
       --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #475569;
@@ -18,7 +18,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
       line-height: 1.65;
     }
-    .wrap { max-width: 720px; margin: 0 auto; padding: 28px 18px 60px; }
+    .wrap { max-width: 740px; margin: 0 auto; padding: 28px 18px 64px; }
     h1 { margin: 0 0 6px; font-size: 24px; }
     .sub { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
     .card {
@@ -33,6 +33,7 @@
       width: 24px; height: 24px; border-radius: 999px; font-size: 13px; font-weight: 700;
       background: var(--accent); color: #fff; flex-shrink: 0;
     }
+    .step-badge.muted { background: #64748b; }
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
     button {
       cursor: pointer; border: none; border-radius: 10px; padding: 10px 16px;
@@ -77,21 +78,37 @@
       font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-all;
     }
     .hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+    label.check { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
   </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>PhoneAgent 蓝牙配对与激活助手</h1>
-  <p class="sub">纯本地浏览器运行（Web Serial），不会上传任何数据。请使用电脑端 <strong>Chrome</strong> 或 <strong>Edge</strong> 打开。</p>
+  <h1>PhoneAgent 开发板烧录与配对助手</h1>
+  <p class="sub">纯本地浏览器运行（不上传任何数据）。请使用电脑端 <strong>Chrome</strong> 或 <strong>Edge</strong> 打开，并用支持数据传输的 USB-C 线连接 Seeed XIAO nRF52840 Sense。</p>
 
   <div id="browserWarn" class="banner err" style="display:none;">
     当前浏览器不支持 Web Serial API（Safari、Firefox 及手机浏览器均不支持）。请改用<strong>电脑端 Chrome 或 Edge</strong> 打开本页面。
   </div>
 
-  <!-- Step 1 -->
+  <!-- Step 0: Flash UF2 -->
+  <section class="card" id="step0">
+    <h2><span class="step-badge muted">0</span>烧录固件（首次刷机或升级；已刷最新固件请跳过）</h2>
+    <p class="hint">
+      1. <strong>全新板首次刷机</strong>：插上 USB-C 数据线，用卡针<strong>快速双击板载 RESET（间隔 &lt; 0.5 秒）</strong>，直到看到<strong>单色红灯缓慢呼吸</strong>（如果看到红绿蓝三色灯轮流闪烁，说明按慢了只是普通重启，请更快再双击一次）。<br/>
+      2. <strong>已有 PhoneAgent 固件升级</strong>：可先在下方第 1 步连接串口，再点底部高级工具里的「进入固件升级模式 (BOOTLOADER)」，免按 RESET。<br/>
+      3. 确认电脑弹出 <code>XIAO-SENSE</code> U 盘后，点击下方按钮并选中 <code>XIAO-SENSE</code> 盘即可自动校验并写入。
+    </p>
+    <div class="row">
+      <button id="btnFlash">一键烧录固件到 XIAO-SENSE</button>
+      <a href="./phoneagent-xiao-sense.uf2" download="phoneagent-xiao-sense.uf2" style="font-size:13px; color:var(--accent); text-decoration:none; font-weight:600;">手动下载 .uf2 备用</a>
+    </div>
+    <div id="flashBanner" class="banner" style="display:none;"></div>
+  </section>
+
+  <!-- Step 1: Connect Serial -->
   <section class="card" id="step1">
-    <h2><span class="step-badge">1</span>用 USB-C 数据线连接开发板</h2>
-    <p class="hint">确保已刷入 PhoneAgent 固件（Seeed XIAO nRF52840 Sense），使用<strong>支持数据传输</strong>的 USB-C 线连接电脑。</p>
+    <h2><span class="step-badge">1</span>连接开发板串口</h2>
+    <p class="hint">刷完固件等待 2 秒重启完成后，点击「连接开发板」并在浏览器弹窗中选择开发板串口。</p>
     <div class="row">
       <button id="btnConnect">连接开发板</button>
       <button id="btnDisconnect" class="secondary" disabled>断开连接</button>
@@ -103,10 +120,10 @@
     </div>
   </section>
 
-  <!-- Step 2 -->
+  <!-- Step 2: Pair & Enable -->
   <section class="card disabled" id="step2">
     <h2><span class="step-badge">2</span>在 iPhone 发起蓝牙配对并输入 6 位码</h2>
-    <p class="hint" id="btNameHint">
+    <p class="hint">
       打开 iPhone <code>设置 → 蓝牙</code>，点击列表中的 <strong id="btName">PhoneAgent Touch Lab</strong> 发起配对。
       手机弹出 6 位配对码后，在下方输入并提交（提交成功后将自动开启 App 远控权限）。
     </p>
@@ -119,11 +136,11 @@
     <p class="hint">如果手机此前已配对过但 App 仍提示未授权，直接点「手动开启远控」即可。</p>
   </section>
 
-  <!-- Step 3 -->
+  <!-- Step 3: Done -->
   <section class="card" id="step3" style="display:none;">
     <h2><span class="step-badge">3</span>配对与激活已完成</h2>
     <div class="banner ok">
-      <strong>大功告成！</strong>已通过安全绑定并写入 <code>APP_ENABLE</code>（断电不丢失）。现在可以拔掉电脑 USB 线，改为移动供电：
+      <strong>大功告成！</strong>已通过 L4 安全绑定并写入 <code>APP_ENABLE</code>（断电不丢失）。现在可以拔掉电脑 USB 线，改为移动供电：
       <ol style="margin:8px 0 0; padding-left:20px;">
         <li>回到 iPhone 打开 <strong>PhoneAgent → 设置 → 连接开发板</strong>。</li>
         <li>若使用 Digitizer 触摸固件，请确认已开启 <code>设置 → 辅助功能 → 缩放 (Zoom)</code> 且为 <strong>1x 正常比例</strong>，并关闭「辅助触控」。</li>
@@ -131,34 +148,54 @@
     </div>
   </section>
 
-  <!-- Tools & Logs -->
+  <!-- Advanced Tools & Logs -->
   <section class="card">
     <details>
-      <summary>高级工具（换手机清绑定 / 一键进烧录模式）与串口日志</summary>
+      <summary>高级工具（换手机清绑定 / 一键进升级模式 / 本地固件）与串口日志</summary>
       <div class="row" style="margin-top:14px;">
         <button id="btnUnpair" class="danger" disabled>清除旧绑定（换手机用 UNPAIR）</button>
         <button id="btnBootloader" class="secondary" disabled>进入固件升级模式 (BOOTLOADER)</button>
-        <button id="btnTouch1200" class="secondary">全新板尝试免按进烧录模式 (1200bps)</button>
+        <button id="btnLocalUf2" class="secondary">选择本地 .uf2 文件烧录</button>
+        <input id="localUf2Input" type="file" accept=".uf2" style="display:none;" />
         <button id="btnClearLog" class="secondary">清空日志</button>
+      </div>
+      <div class="row">
+        <label class="check">
+          <input id="chkShowAllPorts" type="checkbox" />
+          连接串口时显示全部端口（如果默认过滤找不到设备再勾选）
+        </label>
       </div>
       <p class="hint">
         · 换手机配对失败时：先在手机蓝牙「忽略此设备」，再点「清除旧绑定」后重新配对。<br/>
-        · 全新未刷过固件的板子若 1200bps 无反应，请用卡针快速双击板载 <code>RESET</code> 按钮挂载 <code>XIAO-SENSE</code> U 盘。
+        · 升级固件时：已连串口直接点「进入固件升级模式」，弹出 <code>XIAO-SENSE</code> 盘后回到步骤 0 点「一键烧录」即可。
       </p>
       <div id="toolBanner" class="banner" style="display:none;"></div>
-      <pre id="log" class="log">等待连接开发板…</pre>
+      <pre id="log" class="log">等待操作…</pre>
     </details>
   </section>
 </div>
 
 <script>
 (() => {
+  const DEFAULT_UF2_URL = './phoneagent-xiao-sense.uf2';
+  const DEFAULT_UF2_NAME = 'phoneagent-xiao-sense.uf2';
+  const USB_FILTERS = [
+    { usbVendorId: 0x2FE3, usbProductId: 0x0003 }, // PhoneAgent 固件
+    { usbVendorId: 0x2886 }                        // Seeed Studio XIAO
+  ];
+
   const $ = (id) => document.getElementById(id);
-  const supported = 'serial' in navigator;
-  if (!supported) {
+  const serialSupported = 'serial' in navigator;
+  const fsSupported = 'showDirectoryPicker' in window;
+
+  if (!serialSupported) {
     $('browserWarn').style.display = 'block';
     $('btnConnect').disabled = true;
-    $('btnTouch1200').disabled = true;
+  }
+  if (!fsSupported) {
+    $('btnFlash').disabled = true;
+    $('btnLocalUf2').disabled = true;
+    showBanner('flashBanner', '当前浏览器不支持网页直写 U 盘，请点击右侧「手动下载 .uf2 备用」并拖入 XIAO-SENSE 盘。', 'warn');
   }
 
   let port = null;
@@ -168,7 +205,6 @@
   let expectingBootloaderDrop = false;
   let autoEnableTimer = null;
   let autoEnableAttempts = 0;
-  let lastStatus = null;
 
   function log(line, kind = '') {
     const el = $('log');
@@ -187,8 +223,133 @@
     el.style.display = 'block';
   }
 
+  // 与 tools/verify_uf2.py 对齐的前端 UF2 安全校验
+  function verifyUf2Bytes(bytes) {
+    if (!bytes || bytes.length === 0 || bytes.length % 512 !== 0) {
+      throw new Error('UF2 文件大小无效（不是 512 字节整数倍），请检查固件文件是否已上传到同目录。');
+    }
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const total = bytes.length / 512;
+    const seen = new Set();
+    let minAddr = Infinity, maxAddr = 0;
+    for (let i = 0; i < total; i++) {
+      const off = i * 512;
+      const m0 = view.getUint32(off, true);
+      const m1 = view.getUint32(off + 4, true);
+      const flags = view.getUint32(off + 8, true);
+      const addr = view.getUint32(off + 12, true);
+      const size = view.getUint32(off + 16, true);
+      const num = view.getUint32(off + 20, true);
+      const cnt = view.getUint32(off + 24, true);
+      const family = view.getUint32(off + 28, true);
+      const footer = view.getUint32(off + 508, true);
+      if (m0 !== 0x0A324655 || m1 !== 0x9E5D5157 || footer !== 0x0AB16F30) {
+        throw new Error(`UF2 第 ${i} 块校验头尾无效。`);
+      }
+      if (flags !== 0x2000 || family !== 0xADA52840) {
+        throw new Error('固件目标芯片不匹配（仅允许 nRF52840 0xADA52840）。');
+      }
+      if (cnt !== total || num !== i || size !== 256 || addr % 256 !== 0) {
+        throw new Error(`UF2 第 ${i} 块序号或尺寸异常。`);
+      }
+      if (addr < 0x27000 || addr + size > 0xEC000) {
+        throw new Error(`固件地址 0x${addr.toString(16)} 超出 XIAO 应用槽安全范围，已拒绝烧录。`);
+      }
+      if (seen.has(addr)) throw new Error('UF2 存在重复地址块。');
+      seen.add(addr);
+      if (addr < minAddr) minAddr = addr;
+      if (addr + size > maxAddr) maxAddr = addr + size;
+    }
+    return { blocks: total, range: `0x${minAddr.toString(16)}..0x${maxAddr.toString(16)}` };
+  }
+
+  async function flashUf2Bytes(bytes, filename) {
+    const info = verifyUf2Bytes(bytes);
+    log(`UF2 校验通过: ${filename} (${info.blocks} 块, ${info.range})`);
+
+    showBanner('flashBanner', '请在弹出窗口中选择 XIAO-SENSE U 盘并允许写入…', 'warn');
+    const dir = await window.showDirectoryPicker({ mode: 'readwrite' });
+
+    // 防误写校验：必须存在 INFO_UF2.TXT 且为 nRF52840 / XIAO Bootloader
+    let infoText = '';
+    try {
+      const infoHandle = await dir.getFileHandle('INFO_UF2.TXT');
+      const infoFile = await infoHandle.getFile();
+      infoText = await infoFile.text();
+    } catch {
+      throw new Error('所选文件夹不是 XIAO-SENSE 烧录盘（未找到 INFO_UF2.TXT），已中止写入，请重新选择 XIAO-SENSE。');
+    }
+    if (!/UF2 Bootloader/i.test(infoText) || !/(XIAO|nRF52840|Seeed)/i.test(infoText)) {
+      throw new Error('INFO_UF2.TXT 内容与 XIAO nRF52840 不匹配，已中止写入。');
+    }
+    log('已验证目标 U 盘 INFO_UF2.TXT: ' + infoText.split(/\r?\n/)[0]);
+
+    showBanner('flashBanner', `正在写入 ${filename}（${(bytes.length / 1024).toFixed(0)} KB），请勿拔线…`, 'warn');
+    const targetHandle = await dir.getFileHandle(filename, { create: true });
+    const writable = await targetHandle.createWritable();
+    let written = false;
+    try {
+      await writable.write(bytes);
+      written = true;
+      await writable.close();
+    } catch (err) {
+      // UF2 写入最后一块瞬间开发板会立即重启并卸载 U 盘，导致 close() 报错，属正常现象
+      if (written) {
+        log('写入完成后 U 盘自动卸载（开发板已触发重启）: ' + err.message);
+      } else {
+        try { await writable.abort(); } catch {}
+        throw err;
+      }
+    }
+
+    showBanner('flashBanner', `固件写入成功（${info.blocks} 块）！开发板正在重启，请等待 2 秒后直接点击下方「第 1 步：连接开发板」。`, 'ok');
+    log('固件写入完成，请点击第 1 步连接串口验证版本。');
+  }
+
+  $('btnFlash').addEventListener('click', async () => {
+    $('btnFlash').disabled = true;
+    try {
+      showBanner('flashBanner', '正在加载固件文件…', 'warn');
+      const resp = await fetch(DEFAULT_UF2_URL, { cache: 'no-store' });
+      if (!resp.ok) throw new Error(`下载固件失败（HTTP ${resp.status}），请确认仓库同目录已放置 ${DEFAULT_UF2_NAME}。`);
+      const bytes = new Uint8Array(await resp.arrayBuffer());
+      await flashUf2Bytes(bytes, DEFAULT_UF2_NAME);
+    } catch (err) {
+      if (err.name !== 'AbortError') {
+        log('烧录失败: ' + err.message);
+        showBanner('flashBanner', '烧录失败：' + err.message, 'err');
+      } else {
+        showBanner('flashBanner', '');
+      }
+    } finally {
+      $('btnFlash').disabled = !fsSupported;
+    }
+  });
+
+  $('btnLocalUf2').addEventListener('click', () => {
+    $('localUf2Input').value = '';
+    $('localUf2Input').click();
+  });
+
+  $('localUf2Input').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    $('btnFlash').disabled = true;
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      await flashUf2Bytes(bytes, file.name);
+    } catch (err) {
+      if (err.name !== 'AbortError') {
+        log('本地烧录失败: ' + err.message);
+        showBanner('flashBanner', '烧录失败：' + err.message, 'err');
+      }
+    } finally {
+      $('btnFlash').disabled = !fsSupported;
+    }
+  });
+
   function setConnectedUI(connected) {
-    $('btnConnect').disabled = connected || !supported;
+    $('btnConnect').disabled = connected || !serialSupported;
     $('btnDisconnect').disabled = !connected;
     $('btnStatus').disabled = !connected;
     $('btnUnpair').disabled = !connected;
@@ -201,12 +362,10 @@
       $('step2').classList.remove('highlight');
       $('statusPills').style.display = 'none';
       $('d8Warn').style.display = 'none';
-      lastStatus = null;
     }
   }
 
   function renderStatus(fields) {
-    lastStatus = fields;
     const pills = [];
     const mode = fields.digitizer === '1' ? 'Digitizer 触摸固件'
       : fields.absolute === '1' ? '绝对鼠标固件' : '相对鼠标固件';
@@ -335,7 +494,8 @@
     }
     if (line === 'OK ENTERING_UF2') {
       expectingBootloaderDrop = true;
-      showBanner('toolBanner', '开发板正在重启进入 UF2 烧录模式，请查看电脑是否弹出 XIAO-SENSE U 盘。', 'ok');
+      showBanner('toolBanner', '开发板已重启进入 UF2 烧录模式，请确认弹出 XIAO-SENSE U 盘后回到步骤 0 点「一键烧录固件」。', 'ok');
+      showBanner('flashBanner', '已收到 BOOTLOADER 重启确认，等待电脑弹出 XIAO-SENSE 盘后点击「一键烧录固件」。', 'ok');
     }
   }
 
@@ -407,14 +567,10 @@
     try {
       showBanner('pairBanner', '');
       showBanner('toolBanner', '');
-      const selected = await navigator.serial.requestPort({
-          filters: [
-            { usbVendorId: 0x2FE3, usbProductId: 0x0003 }, // PhoneAgent 固件
-            { usbVendorId: 0x2886 }                        // Seeed XIAO 出厂板
-          ]
-      });
+      const opts = $('chkShowAllPorts').checked ? {} : { filters: USB_FILTERS };
+      const selected = await navigator.serial.requestPort(opts);
       await selected.open({ baudRate: 115200 });
-      // 关键：固件 terminal_open() 强校验 DTR，必须显式拉高
+      // 固件 terminal_open() 强校验 DTR，必须显式拉高
       await selected.setSignals({ dataTerminalReady: true, requestToSend: true });
       port = selected;
       setConnectedUI(true);
@@ -462,30 +618,9 @@
     await sendCommand('BOOTLOADER');
   });
 
-  $('btnTouch1200').addEventListener('click', async () => {
-    try {
-      if (port) await cleanupPort();
-      const p = await navigator.serial.requestPort({
-          filters: [
-              { usbVendorId: 0x2FE3, usbProductId: 0x0003 }, // PhoneAgent 固件
-              { usbVendorId: 0x2886 }                        // Seeed XIAO 出厂板
-          ]
-      });
-      await p.open({ baudRate: 1200 });
-      await new Promise(r => setTimeout(r, 120));
-      await p.close();
-      showBanner('toolBanner', '已发送 1200bps 触发信号。请查看电脑是否弹出 XIAO-SENSE U 盘；如未弹出，请快速双击板载 RESET 键。', 'warn');
-      log('已执行 1200bps 触发');
-    } catch (err) {
-      if (err.name !== 'NotFoundError') {
-        showBanner('toolBanner', '1200bps 触发失败：' + err.message, 'err');
-      }
-    }
-  });
-
   $('btnClearLog').addEventListener('click', () => { $('log').textContent = '日志已清空。'; });
 
-  if (supported) {
+  if (serialSupported) {
     navigator.serial.addEventListener('disconnect', (e) => {
       if (port && e.target === port) cleanupPort();
     });
