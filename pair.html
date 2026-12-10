@@ -407,7 +407,12 @@
     try {
       showBanner('pairBanner', '');
       showBanner('toolBanner', '');
-      const selected = await navigator.serial.requestPort();
+      const selected = await navigator.serial.requestPort({
+          filters: [
+            { usbVendorId: 0x2FE3, usbProductId: 0x0003 }, // PhoneAgent 固件
+            { usbVendorId: 0x2886 }                        // Seeed XIAO 出厂板
+          ]
+      });
       await selected.open({ baudRate: 115200 });
       // 关键：固件 terminal_open() 强校验 DTR，必须显式拉高
       await selected.setSignals({ dataTerminalReady: true, requestToSend: true });
@@ -460,7 +465,12 @@
   $('btnTouch1200').addEventListener('click', async () => {
     try {
       if (port) await cleanupPort();
-      const p = await navigator.serial.requestPort();
+      const p = await navigator.serial.requestPort({
+          filters: [
+              { usbVendorId: 0x2FE3, usbProductId: 0x0003 }, // PhoneAgent 固件
+              { usbVendorId: 0x2886 }                        // Seeed XIAO 出厂板
+          ]
+      });
       await p.open({ baudRate: 1200 });
       await new Promise(r => setTimeout(r, 120));
       await p.close();
