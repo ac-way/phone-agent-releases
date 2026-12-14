@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PhoneAgent Controller Flasher & Pairing Assistant</title>
+  <style>
+    :root {
+      --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #475569;
+      --accent: #0d9488; --accent-hover: #0f766e; --border: #e2e8f0;
+      --ok-bg: #ecfdf5; --ok-text: #065f46; --ok-border: #10b981;
+      --warn-bg: #fffbeb; --warn-text: #92400e; --warn-border: #f59e0b;
+      --err-bg: #fef2f2; --err-text: #991b1b; --err-border: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+      line-height: 1.65;
+    }
+    .wrap { max-width: 740px; margin: 0 auto; padding: 28px 18px 64px; }
+    .lang { font-size: 13px; margin: 0 0 12px; color: var(--muted); }
+    .lang a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    .sub { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px 22px; margin-bottom: 16px;
+    }
+    .card.highlight { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(13,148,136,0.12); }
+    .card.disabled { opacity: 0.55; }
+    h2 { margin: 0 0 10px; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+    .step-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 24px; height: 24px; border-radius: 999px; font-size: 13px; font-weight: 700;
+      background: var(--accent); color: #fff; flex-shrink: 0;
+    }
+    .step-badge.muted { background: #64748b; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+    button {
+      cursor: pointer; border: none; border-radius: 10px; padding: 10px 16px;
+      font-size: 14px; font-weight: 600; background: var(--accent); color: #fff;
+    }
+    button:hover:not(:disabled) { background: var(--accent-hover); }
+    button.secondary { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    button.secondary:hover:not(:disabled) { background: #f1f5f9; }
+    button.danger { background: #fff; color: #b91c1c; border: 1px solid #fecaca; }
+    button.danger:hover:not(:disabled) { background: #fef2f2; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    input[type="text"] {
+      width: 190px; padding: 10px 14px; font-size: 20px; letter-spacing: 6px;
+      text-align: center; font-weight: 700; border: 2px solid var(--border);
+      border-radius: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    input[type="text"]:focus { outline: none; border-color: var(--accent); }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .pill {
+      font-size: 12px; padding: 4px 10px; border-radius: 999px;
+      background: #f1f5f9; color: var(--muted); font-weight: 500;
+    }
+    .pill.ok { background: var(--ok-bg); color: var(--ok-text); }
+    .pill.warn { background: var(--warn-bg); color: var(--warn-text); }
+    .pill.err { background: var(--err-bg); color: var(--err-text); }
+    .banner {
+      padding: 12px 14px; border-radius: 10px; margin: 12px 0; font-size: 14px;
+      border-left: 4px solid var(--border); background: #f8fafc;
+    }
+    .banner.ok { background: var(--ok-bg); color: var(--ok-text); border-left-color: var(--ok-border); }
+    .banner.warn { background: var(--warn-bg); color: var(--warn-text); border-left-color: var(--warn-border); }
+    .banner.err { background: var(--err-bg); color: var(--err-text); border-left-color: var(--err-border); }
+    code {
+      background: #f1f5f9; padding: 2px 6px; border-radius: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em;
+    }
+    details { margin-top: 8px; }
+    summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--muted); }
+    pre.log {
+      margin: 10px 0 0; background: #0f172a; color: #cbd5e1;
+      padding: 12px; border-radius: 10px; height: 180px; overflow: auto;
+      font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-all;
+    }
+    .hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+    label.check { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <p class="lang"><a href="./pair.html">中文</a> | <strong>English</strong></p>
+  <h1>PhoneAgent Controller Flasher & Pairing Assistant</h1>
+  <p class="sub">Runs 100% locally in your browser (no data is uploaded). Use desktop <strong>Chrome</strong> or <strong>Edge</strong> and connect your Seeed XIAO nRF52840 Sense with a data-capable USB-C cable.</p>
+
+  <div id="browserWarn" class="banner err" style="display:none;">
+    This browser does not support the Web Serial API (Safari, Firefox, and mobile browsers are not supported). Please open this page in desktop <strong>Chrome</strong> or <strong>Edge</strong>.
+  </div>
+
+  <!-- Step 0: Flash UF2 -->
+  <section class="card" id="step0">
+    <h2><span class="step-badge muted">0</span>Flash Firmware (First-time setup or upgrade; skip if already up to date)</h2>
+    <p class="hint">
+      1. <strong>Brand-new board</strong>: Plug in via USB-C and <strong>quickly double-press the onboard RESET button (&lt; 0.5s apart)</strong> until the <code>XIAO-SENSE</code> USB drive appears on your computer (if the drive doesn't appear and the RGB LED keeps cycling, press twice faster).<br/>
+      2. <strong>Upgrading existing PhoneAgent firmware</strong>: Connect via Step 1 below, then click <strong>Enter Upgrade Mode (BOOTLOADER)</strong> in Advanced Tools — no RESET button needed.<br/>
+      3. Once <code>XIAO-SENSE</code> is mounted, click the button below and select the <code>XIAO-SENSE</code> drive to verify and flash automatically.
+    </p>
+    <div class="row">
+      <button id="btnFlash">Flash Firmware to XIAO-SENSE</button>
+      <a href="./phoneagent-xiao-sense.uf2" download="phoneagent-xiao-sense.uf2" style="font-size:13px; color:var(--accent); text-decoration:none; font-weight:600;">Download .uf2 manually</a>
+    </div>
+    <div id="flashBanner" class="banner" style="display:none;"></div>
+  </section>
+
+  <!-- Step 1: Connect Serial -->
+  <section class="card" id="step1">
+    <h2><span class="step-badge">1</span>Connect Board Serial Port</h2>
+    <p class="hint">Wait ~2 seconds after flashing for the board to reboot, then click <strong>Connect Board</strong> and pick its USB serial port.</p>
+    <div class="row">
+      <button id="btnConnect">Connect Board</button>
+      <button id="btnDisconnect" class="secondary" disabled>Disconnect</button>
+      <button id="btnStatus" class="secondary" disabled>Refresh Status</button>
+    </div>
+    <div id="statusPills" class="pills" style="display:none;"></div>
+    <div id="d8Warn" class="banner err" style="display:none;">
+      Physical emergency-stop pin (<code>D8</code>) is currently triggered — pairing and remote control are blocked. Make sure <code>D8</code> is not shorted to <code>GND</code>.
+    </div>
+  </section>
+
+  <!-- Step 2: Pair & Enable -->
+  <section class="card disabled" id="step2">
+    <h2><span class="step-badge">2</span>Pair in iPhone Bluetooth & Enter 6-Digit Passkey</h2>
+    <p class="hint">
+      On your iPhone, open <code>Settings → Bluetooth</code> and tap <strong id="btName">PhoneAgent Touch Lab</strong> to start pairing.
+      When the 6-digit passkey pops up on your iPhone, enter it below and submit (App remote control will be enabled automatically once bonded).
+    </p>
+    <div id="pairBanner" class="banner" style="display:none;"></div>
+    <form id="pairForm" class="row" autocomplete="off">
+      <input id="passkey" type="text" inputmode="numeric" maxlength="6" placeholder="000000" disabled />
+      <button id="btnPair" type="submit" disabled>Submit Passkey</button>
+      <button id="btnEnable" type="button" class="secondary" disabled>Enable Remote Control (APP_ENABLE)</button>
+    </form>
+    <p class="hint">If your iPhone is already paired but the app still asks for <code>APP_ENABLE</code>, just click <strong>Enable Remote Control</strong>.</p>
+  </section>
+
+  <!-- Step 3: Done -->
+  <section class="card" id="step3" style="display:none;">
+    <h2><span class="step-badge">3</span>Pairing & Activation Complete</h2>
+    <div class="banner ok">
+      <strong>All set!</strong> L4 encrypted bonding and <code>APP_ENABLE</code> are saved to flash (persisted across reboots). You can now unplug from your computer and use portable power:
+      <ol style="margin:8px 0 0; padding-left:20px;">
+        <li>On your iPhone, open <strong>PhoneAgent → Settings → Connect Board</strong> (<code>设置 → 连接开发板</code>).</li>
+        <li>For Digitizer touch firmware, ensure <code>Settings → Accessibility → Zoom</code> is <strong>ON at 1x normal scale</strong> and <code>AssistiveTouch</code> is <strong>OFF</strong>.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Advanced Tools & Logs -->
+  <section class="card">
+    <details>
+      <summary>Advanced Tools (Unpair / Bootloader / Local .uf2) & Serial Log</summary>
+      <div class="row" style="margin-top:14px;">
+        <button id="btnUnpair" class="danger" disabled>Clear Bond (UNPAIR)</button>
+        <button id="btnBootloader" class="secondary" disabled>Enter Upgrade Mode (BOOTLOADER)</button>
+        <button id="btnLocalUf2" class="secondary">Flash Local .uf2 File</button>
+        <input id="localUf2Input" type="file" accept=".uf2" style="display:none;" />
+        <button id="btnClearLog" class="secondary">Clear Log</button>
+      </div>
+      <div class="row">
+        <label class="check">
+          <input id="chkShowAllPorts" type="checkbox" />
+          Show all serial ports (check this only if the filtered picker hides your board)
+        </label>
+      </div>
+      <p class="hint">
+        · Switching to a different iPhone: tap <strong>Forget This Device</strong> in iOS Bluetooth settings, click <strong>Clear Bond (UNPAIR)</strong>, then pair again.<br/>
+        · Upgrading firmware: click <strong>Enter Upgrade Mode (BOOTLOADER)</strong> while connected, wait for <code>XIAO-SENSE</code> to mount, then click <strong>Flash Firmware</strong> in Step 0.
+      </p>
+      <div id="toolBanner" class="banner" style="display:none;"></div>
+      <pre id="log" class="log">Ready…</pre>
+    </details>
+  </section>
+</div>
+
+<script>
+(() => {
+  const DEFAULT_UF2_URL = './phoneagent-xiao-sense.uf2';
+  const DEFAULT_UF2_NAME = 'phoneagent-xiao-sense.uf2';
+  const USB_FILTERS = [
+    { usbVendorId: 0x2FE3, usbProductId: 0x0003 }, // PhoneAgent firmware
+    { usbVendorId: 0x2886 }                        // Seeed Studio XIAO
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const serialSupported = 'serial' in navigator;
+  const fsSupported = 'showDirectoryPicker' in window;
+
+  if (!serialSupported) {
+    $('browserWarn').style.display = 'block';
+    $('btnConnect').disabled = true;
+  }
+  if (!fsSupported) {
+    $('btnFlash').disabled = true;
+    $('btnLocalUf2').disabled = true;
+    showBanner('flashBanner', 'Direct drive flashing is not supported in this browser. Click "Download .uf2 manually" and drag it onto the XIAO-SENSE drive.', 'warn');
+  }
+
+  let port = null;
+  let reader = null;
+  let reading = false;
+  let writeChain = Promise.resolve();
+  let expectingBootloaderDrop = false;
+  let autoEnableTimer = null;
+  let autoEnableAttempts = 0;
+
+  function log(line, kind = '') {
+    const el = $('log');
+    const ts = new Date().toLocaleTimeString('en-US', { hour12: false });
+    const prefix = kind === 'tx' ? '>>> ' : kind === 'rx' ? '<<< ' : '--- ';
+    el.textContent += `\n[${ts}] ${prefix}${line}`;
+    if (el.textContent.length > 20000) el.textContent = el.textContent.slice(-15000);
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function showBanner(id, text, type = '') {
+    const el = $(id);
+    if (!text) { el.style.display = 'none'; return; }
+    el.className = 'banner' + (type ? ' ' + type : '');
+    el.textContent = text;
+    el.style.display = 'block';
+  }
+
+  function verifyUf2Bytes(bytes) {
+    if (!bytes || bytes.length === 0 || bytes.length % 512 !== 0) {
+      throw new Error('Invalid UF2 size (must be a multiple of 512 bytes). Check that phoneagent-xiao-sense.uf2 is hosted alongside this page.');
+    }
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const total = bytes.length / 512;
+    const seen = new Set();
+    let minAddr = Infinity, maxAddr = 0;
+    for (let i = 0; i < total; i++) {
+      const off = i * 512;
+      const m0 = view.getUint32(off, true);
+      const m1 = view.getUint32(off + 4, true);
+      const flags = view.getUint32(off + 8, true);
+      const addr = view.getUint32(off + 12, true);
+      const size = view.getUint32(off + 16, true);
+      const num = view.getUint32(off + 20, true);
+      const cnt = view.getUint32(off + 24, true);
+      const family = view.getUint32(off + 28, true);
+      const footer = view.getUint32(off + 508, true);
+      if (m0 !== 0x0A324655 || m1 !== 0x9E5D5157 || footer !== 0x0AB16F30) {
+        throw new Error(`Invalid UF2 magic/footer at block ${i}.`);
+      }
+      if (flags !== 0x2000 || family !== 0xADA52840) {
+        throw new Error('Target family mismatch (only nRF52840 0xADA52840 is allowed).');
+      }
+      if (cnt !== total || num !== i || size !== 256 || addr % 256 !== 0) {
+        throw new Error(`Invalid UF2 block geometry or sequence at block ${i}.`);
+      }
+      if (addr < 0x27000 || addr + size > 0xEC000) {
+        throw new Error(`Address 0x${addr.toString(16)} falls outside the safe XIAO application slot; aborted.`);
+      }
+      if (seen.has(addr)) throw new Error('Duplicate UF2 block address detected.');
+      seen.add(addr);
+      if (addr < minAddr) minAddr = addr;
+      if (addr + size > maxAddr) maxAddr = addr + size;
+    }
+    return { blocks: total, range: `0x${minAddr.toString(16)}..0x${maxAddr.toString(16)}` };
+  }
+
+  async function flashUf2Bytes(bytes, filename) {
+    const info = verifyUf2Bytes(bytes);
+    log(`UF2 verified: ${filename} (${info.blocks} blocks, ${info.range})`);
+
+    showBanner('flashBanner', 'Select the XIAO-SENSE USB drive in the dialog and grant write access…', 'warn');
+    const dir = await window.showDirectoryPicker({ mode: 'readwrite' });
+
+    let infoText = '';
+    try {
+      const infoHandle = await dir.getFileHandle('INFO_UF2.TXT');
+      const infoFile = await infoHandle.getFile();
+      infoText = await infoFile.text();
+    } catch {
+      throw new Error('Selected folder is not a XIAO-SENSE bootloader drive (INFO_UF2.TXT not found). Flashing aborted.');
+    }
+    if (!/UF2 Bootloader/i.test(infoText) || !/(XIAO|nRF52840|Seeed)/i.test(infoText)) {
+      throw new Error('INFO_UF2.TXT does not match XIAO nRF52840. Flashing aborted.');
+    }
+    log('Verified drive INFO_UF2.TXT: ' + infoText.split(/\r?\n/)[0]);
+
+    showBanner('flashBanner', `Writing ${filename} (${(bytes.length / 1024).toFixed(0)} KB) — do not unplug…`, 'warn');
+    const targetHandle = await dir.getFileHandle(filename, { create: true });
+    const writable = await targetHandle.createWritable();
+    let written = false;
+    try {
+      await writable.write(bytes);
+      written = true;
+      await writable.close();
+    } catch (err) {
+      if (written) {
+        log('Drive ejected right after write (expected board reboot): ' + err.message);
+      } else {
+        try { await writable.abort(); } catch {}
+        throw err;
+      }
+    }
+
+    showBanner('flashBanner', `Flashed ${info.blocks} blocks! Wait ~2 seconds for the board to reboot, then click "Connect Board" in Step 1.`, 'ok');
+    log('Flash complete; proceed to Step 1 to connect serial.');
+  }
+
+  $('btnFlash').addEventListener('click', async () => {
+    $('btnFlash').disabled = true;
+    try {
+      showBanner('flashBanner', 'Fetching firmware image…', 'warn');
+      const resp = await fetch(DEFAULT_UF2_URL, { cache: 'no-store' });
+      if (!resp.ok) throw new Error(`Failed to fetch firmware (HTTP ${resp.status}). Ensure ${DEFAULT_UF2_NAME} is in the same directory.`);
+      const bytes = new Uint8Array(await resp.arrayBuffer());
+      await flashUf2Bytes(bytes, DEFAULT_UF2_NAME);
+    } catch (err) {
+      if (err.name !== 'AbortError') {
+        log('Flash failed: ' + err.message);
+        showBanner('flashBanner', 'Flash failed: ' + err.message, 'err');
+      } else {
+        showBanner('flashBanner', '');
+      }
+    } finally {
+      $('btnFlash').disabled = !fsSupported;
+    }
+  });
+
+  $('btnLocalUf2').addEventListener('click', () => {
+    $('localUf2Input').value = '';
+    $('localUf2Input').click();
+  });
+
+  $('localUf2Input').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    $('btnFlash').disabled = true;
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      await flashUf2Bytes(bytes, file.name);
+    } catch (err) {
+      if (err.name !== 'AbortError') {
+        log('Local flash failed: ' + err.message);
+        showBanner('flashBanner', 'Flash failed: ' + err.message, 'err');
+      }
+    } finally {
+      $('btnFlash').disabled = !fsSupported;
+    }
+  });
+
+  function setConnectedUI(connected) {
+    $('btnConnect').disabled = connected || !serialSupported;
+    $('btnDisconnect').disabled = !connected;
+    $('btnStatus').disabled = !connected;
+    $('btnUnpair').disabled = !connected;
+    $('btnBootloader').disabled = !connected;
+    $('btnEnable').disabled = !connected;
+    $('passkey').disabled = !connected;
+    $('btnPair').disabled = !connected;
+    $('step2').classList.toggle('disabled', !connected);
+    if (!connected) {
+      $('step2').classList.remove('highlight');
+      $('statusPills').style.display = 'none';
+      $('d8Warn').style.display = 'none';
+    }
+  }
+
+  function renderStatus(fields) {
+    const pills = [];
+    const mode = fields.digitizer === '1' ? 'Digitizer Touch Firmware'
+      : fields.absolute === '1' ? 'Absolute Mouse Firmware' : 'Relative Mouse Firmware';
+    pills.push({ text: mode, cls: 'ok' });
+
+    const btName = fields.name || (fields.digitizer === '1' ? 'PhoneAgent Touch Lab' : 'PhoneAgent Actions');
+    $('btName').textContent = btName;
+
+    const conn = fields.connected === '1';
+    const sec = Number(fields.security || 0);
+    pills.push({ text: conn ? `BLE Connected (L${sec})` : 'Waiting for iPhone', cls: conn && sec >= 4 ? 'ok' : conn ? 'warn' : '' });
+    if (fields.pairing === '1') {
+      pills.push({ text: 'Awaiting 6-digit passkey', cls: 'warn' });
+      promptPasskey();
+    }
+    if (fields.stop === '1') {
+      pills.push({ text: 'D8 Stop Triggered', cls: 'err' });
+      $('d8Warn').style.display = 'block';
+    } else {
+      $('d8Warn').style.display = 'none';
+    }
+
+    const box = $('statusPills');
+    box.innerHTML = pills.map(p => `<span class="pill ${p.cls}">${p.text}</span>`).join('');
+    box.style.display = 'flex';
+  }
+
+  function promptPasskey() {
+    $('step2').classList.add('highlight');
+    showBanner('pairBanner', 'Pairing request received from iPhone — enter the 6-digit passkey shown on your phone below.', 'warn');
+    $('passkey').focus();
+  }
+
+  function scheduleAutoEnable(delayMs = 450) {
+    clearTimeout(autoEnableTimer);
+    autoEnableTimer = setTimeout(async () => {
+      if (!port) return;
+      autoEnableAttempts += 1;
+      showBanner('pairBanner', 'Bluetooth bonded! Enabling App remote control (APP_ENABLE)…', 'warn');
+      await sendCommand('APP_ENABLE');
+    }, delayMs);
+  }
+
+  function handleLine(raw) {
+    const line = raw.trim();
+    if (!line) return;
+    log(line, 'rx');
+
+    if (line.startsWith('PHONE_AGENT_BLE_PROBE_V2 ')) {
+      if (line.includes('READY_USB')) {
+        sendCommand('STATUS');
+        return;
+      }
+      const fields = {};
+      for (const tok of line.split(/\s+/).slice(1)) {
+        const i = tok.indexOf('=');
+        if (i > 0) fields[tok.slice(0, i)] = tok.slice(i + 1);
+      }
+      if (Object.keys(fields).length) renderStatus(fields);
+      return;
+    }
+
+    if (line === 'EV PAIR_CODE_REQUIRED_FROM_PHONE 0') {
+      promptPasskey();
+      return;
+    }
+    if (line === 'EV PAIR_COMPLETE_BONDED 1') {
+      $('step2').classList.remove('highlight');
+      autoEnableAttempts = 0;
+      scheduleAutoEnable(450);
+      return;
+    }
+    if (line === 'EV PAIR_COMPLETE_BONDED 0') {
+      showBanner('pairBanner', 'Pairing did not establish a persistent bond. Forget the device in iOS Bluetooth settings and try again.', 'err');
+      return;
+    }
+    if (line.startsWith('EV SECURITY_LEVEL ')) {
+      const lvl = Number(line.split(/\s+/)[2] || 0);
+      sendCommand('STATUS');
+      if (lvl >= 4 && autoEnableAttempts > 0 && autoEnableAttempts < 2) {
+        scheduleAutoEnable(250);
+      }
+      return;
+    }
+    if (line.startsWith('EV PAIR_FAILED') || line.startsWith('EV PAIR_CANCELLED')) {
+      $('step2').classList.remove('highlight');
+      showBanner('pairBanner', 'Pairing failed or was cancelled (wrong passkey or timed out). Tap the device again in iPhone Bluetooth.', 'err');
+      sendCommand('STATUS');
+      return;
+    }
+    if (line === 'EV CONNECTED 0' || line.startsWith('EV DISCONNECTED')) {
+      sendCommand('STATUS');
+      return;
+    }
+    if (line === 'OK PAIR_SUBMITTED') {
+      showBanner('pairBanner', 'Passkey submitted — waiting for iPhone to confirm bonding…', 'warn');
+      return;
+    }
+    if (line === 'ERR PAIR_NOT_PENDING_OR_FORMAT') {
+      showBanner('pairBanner', 'No pairing request is active (or invalid format). Tap the board in iPhone Bluetooth first, then submit the 6 digits.', 'err');
+      return;
+    }
+    if (line === 'OK REMOTE_ARM_ENABLED') {
+      clearTimeout(autoEnableTimer);
+      autoEnableAttempts = 0;
+      $('step2').classList.remove('highlight');
+      showBanner('pairBanner', 'Bluetooth bonding and APP_ENABLE remote control are both active!', 'ok');
+      $('step3').style.display = 'block';
+      $('step3').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      sendCommand('STATUS');
+      return;
+    }
+    if (line === 'ERR REQUIRES_PAIRED_PHONE') {
+      if (autoEnableAttempts === 1) {
+        scheduleAutoEnable(700);
+      } else {
+        showBanner('pairBanner', 'No L4-bonded iPhone connected (or D8 stop pin is triggered). Pair in iPhone Bluetooth first, keep it connected, then click "Enable Remote Control".', 'err');
+      }
+      return;
+    }
+    if (line === 'OK UNPAIRED') {
+      $('step3').style.display = 'none';
+      showBanner('toolBanner', 'Board bond cleared. Also tap "Forget This Device" in iPhone Bluetooth settings before pairing again.', 'ok');
+      sendCommand('STATUS');
+      return;
+    }
+    if (line === 'OK ENTERING_UF2') {
+      expectingBootloaderDrop = true;
+      showBanner('toolBanner', 'Board rebooting into UF2 mode — wait for XIAO-SENSE to mount, then flash in Step 0.', 'ok');
+      showBanner('flashBanner', 'BOOTLOADER acknowledged — wait for XIAO-SENSE to mount, then click "Flash Firmware to XIAO-SENSE".', 'ok');
+    }
+  }
+
+  function sendCommand(cmd, maskedLog = null) {
+    if (!port || !port.writable) return Promise.resolve();
+    writeChain = writeChain.then(async () => {
+      if (!port || !port.writable) return;
+      const writer = port.writable.getWriter();
+      try {
+        log(maskedLog || cmd, 'tx');
+        await writer.write(new TextEncoder().encode(cmd + '\n'));
+      } finally {
+        writer.releaseLock();
+      }
+    }).catch((err) => {
+      log('Send failed: ' + err.message);
+    });
+    return writeChain;
+  }
+
+  async function readLoop() {
+    reading = true;
+    const decoder = new TextDecoder();
+    let buffer = '';
+    try {
+      while (port && port.readable && reading) {
+        reader = port.readable.getReader();
+        try {
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            if (value) {
+              buffer += decoder.decode(value, { stream: true });
+              const lines = buffer.split(/\r?\n/);
+              buffer = lines.pop() || '';
+              for (const l of lines) handleLine(l);
+            }
+          }
+        } finally {
+          reader.releaseLock();
+          reader = null;
+        }
+      }
+    } catch (err) {
+      if (expectingBootloaderDrop) {
+        log('Board disconnected serial to enter UF2 bootloader.');
+      } else if (reading) {
+        log('Serial disconnected: ' + err.message);
+      }
+    } finally {
+      expectingBootloaderDrop = false;
+      await cleanupPort();
+    }
+  }
+
+  async function cleanupPort() {
+    reading = false;
+    clearTimeout(autoEnableTimer);
+    if (reader) { try { await reader.cancel(); } catch {} }
+    if (port) {
+      const p = port;
+      port = null;
+      try { await p.close(); } catch {}
+    }
+    setConnectedUI(false);
+  }
+
+  $('btnConnect').addEventListener('click', async () => {
+    try {
+      showBanner('pairBanner', '');
+      showBanner('toolBanner', '');
+      const opts = $('chkShowAllPorts').checked ? {} : { filters: USB_FILTERS };
+      const selected = await navigator.serial.requestPort(opts);
+      await selected.open({ baudRate: 115200 });
+      // Required: firmware terminal_open() checks UART_LINE_CTRL_DTR
+      await selected.setSignals({ dataTerminalReady: true, requestToSend: true });
+      port = selected;
+      setConnectedUI(true);
+      log('Serial connected (DTR=1), querying STATUS…');
+      readLoop();
+      setTimeout(() => sendCommand('STATUS'), 250);
+    } catch (err) {
+      if (err.name !== 'NotFoundError') {
+        log('Connection failed: ' + err.message);
+        showBanner('pairBanner', 'Failed to open serial port: ' + err.message + ' (make sure no other terminal/tab is using it).', 'err');
+      }
+    }
+  });
+
+  $('btnDisconnect').addEventListener('click', async () => {
+    log('Disconnected by user.');
+    await cleanupPort();
+  });
+
+  $('btnStatus').addEventListener('click', () => sendCommand('STATUS'));
+
+  $('pairForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const code = $('passkey').value.replace(/\D/g, '');
+    if (code.length !== 6) {
+      showBanner('pairBanner', 'Please enter all 6 digits of the passkey.', 'err');
+      return;
+    }
+    $('passkey').value = '';
+    await sendCommand('PAIR ' + code, 'PAIR ******');
+  });
+
+  $('btnEnable').addEventListener('click', async () => {
+    autoEnableAttempts = 2;
+    await sendCommand('APP_ENABLE');
+  });
+
+  $('btnUnpair').addEventListener('click', async () => {
+    if (!confirm('Clear the stored Bluetooth bond on this board?')) return;
+    await sendCommand('UNPAIR');
+  });
+
+  $('btnBootloader').addEventListener('click', async () => {
+    if (!confirm('Reboot the board into UF2 bootloader mode (XIAO-SENSE USB drive)?')) return;
+    await sendCommand('BOOTLOADER');
+  });
+
+  $('btnClearLog').addEventListener('click', () => { $('log').textContent = 'Log cleared.'; });
+
+  if (serialSupported) {
+    navigator.serial.addEventListener('disconnect', (e) => {
+      if (port && e.target === port) cleanupPort();
+    });
+  }
+})();
+</script>
+</body>
+</html>
