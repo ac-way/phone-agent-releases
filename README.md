@@ -21,15 +21,21 @@
 
 ### 1. 跨 App 连续执行：操控 YouTube → 看屏联网检索 → 聊天软件发送总结（111 秒）
 先语音打开 YouTube 视频并调至 2.0× 倍速；随后**零触控只读看屏**识别播客受访者并联网检索、语音播报背景；播报中途直接语音打断，自动切入聊天软件写好百字摘要并发送。
-https://github.com/user-attachments/assets/67d7cee3-541f-4edf-b8b0-04d9cb873e8b
+
+<!-- 将 post2_youtube_research_crossapp.mp4 拖入 GitHub Issue 后得到的链接替换下方这行（独立成行） -->
+(https://github.com/user-attachments/assets/67d7cee3-541f-4edf-b8b0-04d9cb873e8b)
 
 ### 2. 「客观记忆」同屏 A/B 对比：25.1 秒 → 4.5 秒（提速 5.5 倍）
 同一台 iPhone、同一句「调成二倍速」：左屏无记忆经历 3 轮云端往返耗时 **25.1 秒**；右屏记忆生效，控件已淡出也能本地唤出并连续点选 2.0×，仅用 **4.5 秒**。不存脆弱死坐标，动作前新鲜帧核验，App 改版自动自愈，支持在手机内查看、编辑与一键撤销。
-https://github.com/user-attachments/assets/5deba831-ab53-4811-bebc-0c66626c07f6
+
+<!-- 将 post3_memory_ab_comparison.mp4 拖入 GitHub Issue 后得到的链接替换下方这行（独立成行） -->
+https://github.com/user-attachments/assets/<替换为-post3-视频ID>
 
 ### 3. 执行中途语音改口 + 灵动岛即时响应 + 一句话存图文备忘（70.8 秒）
 查询「明天北京到上海机票」中途直接插话「不去上海了，去三亚」——无需强杀重启，保留日期与出发地、只改目的地并加载出航班结果；在同一页补一句「存到备忘里」，直接归档高清截图与语音原话。
-https://github.com/user-attachments/assets/ee849331-f0f7-4203-9dae-8f93105af0e5
+
+<!-- 将 post4_flight_redirect_interrupt.mp4 拖入 GitHub Issue 后得到的链接替换下方这行（独立成行） -->
+https://github.com/user-attachments/assets/<替换为-post4-视频ID>
 
 ---
 
